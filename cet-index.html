@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四六级精准估分器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,"Microsoft Yahei",sans-serif;}
+body{
+    background:linear-gradient(135deg,#2563eb,#0ea5e9);
+    min-height:100vh;
+    padding:20px 14px;
+}
+.container{
+    max-width:640px;
+    margin:0 auto;
+}
+.card{
+    background:#fff;
+    border-radius:20px;
+    padding:30px;
+    box-shadow:0 10px 28px rgba(0,0,0,0.12);
+}
+h1{
+    text-align:center;
+    color:#1e40af;
+    margin-bottom:8px;
+    font-size:24px;
+}
+.tip{
+    text-align:center;
+    color:#666;
+    font-size:14px;
+    margin-bottom:26px;
+    line-height:1.6;
+}
+.block-title{
+    font-weight:bold;
+    color:#1e40af;
+    margin:22px 0 10px;
+    padding-bottom:6px;
+    border-bottom:1px solid #dbeafe;
+}
+.row{
+    margin-bottom:16px;
+}
+label{
+    display:block;
+    margin-bottom:6px;
+    font-weight:500;
+    color:#333;
+    font-size:15px;
+}
+select,input{
+    width:100%;
+    padding:12px 14px;
+    border:1px solid #d1d5db;
+    border-radius:10px;
+    font-size:16px;
+    transition: border 0.2s;
+}
+input.error-border{
+    border-color:#dc2626;
+}
+.error-text{
+    color:#dc2626;
+    font-size:13px;
+    margin-top:4px;
+    display:none;
+}
+.btn-box{
+    display:flex;gap:14px;margin-top:30px;
+}
+button{
+    flex:1;
+    padding:14px;border:none;border-radius:10px;font-size:16px;cursor:pointer;
+}
+#calcBtn{
+    background:#2563eb;color:#fff;
+}
+#resetBtn{
+    background:#e2e8f0;color:#222;
+}
+.result-box{
+    margin-top:28px;
+    padding:22px;background:#f0f7ff;border-radius:14px;
+    display:none;
+}
+.result-box h3{
+    color:#1e40af;margin-bottom:16px;
+    text-align:center;
+}
+.item{
+    display:flex;justify-content:space-between;padding:7px 0;
+    border-bottom:1px dashed #bfdbfe;
+    font-size:15px;
+}
+.total-score{
+    margin-top:16px;text-align:center;font-size:24px;font-weight:bold;
+}
+.pass-tip{
+    text-align:center;margin-top:10px;font-size:17px;font-weight:500;
+}
+.red{color:#dc2626;}
+.green{color:#16a34a;}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>英语四六级估分器</h1>
+        <p class="tip">填写各题型答对数量进行估分；官方为常模赋分，结果仅作为参考</p>
+
+        <div class="row">
+            <label>选择考试</label>
+            <select id="examType">
+                <option value="cet4">四级 CET-4</option>
+                <option value="cet6">六级 CET-6</option>
+            </select>
+        </div>
+
+        <div class="block-title">听力部分</div>
+        <div class="row">
+            <label id="listenPart1Name">短篇新闻 答对题数</label>
+            <input type="number" id="listen1">
+            <div class="error-text" id="errListen1"></div>
+        </div>
+        <div class="row">
+            <label id="listenPart2Name">长对话 答对题数</label>
+            <input type="number" id="listen2">
+            <div class="error-text" id="errListen2"></div>
+        </div>
+        <div class="row">
+            <label id="listenPart3Name">听力篇章/讲座 答对题数</label>
+            <input type="number" id="listen3">
+            <div class="error-text" id="errListen3"></div>
+        </div>
+
+        <div class="block-title">阅读部分</div>
+        <div class="row">
+            <label>选词填空 答对题数</label>
+            <input type="number" id="read1">
+            <div class="error-text" id="errRead1"></div>
+        </div>
+        <div class="row">
+            <label>长篇阅读（匹配）答对题数</label>
+            <input type="number" id="read2">
+            <div class="error-text" id="errRead2"></div>
+        </div>
+        <div class="row">
+            <label>仔细阅读 答对题数</label>
+            <input type="number" id="read3">
+            <div class="error-text" id="errRead3"></div>
+        </div>
+
+        <div class="block-title">写作 + 翻译</div>
+        <div class="row">
+            <label>预估写作+翻译总分（区间：0~212.5）</label>
+            <input type="number" id="wtScore">
+            <div class="error-text" id="errWT"></div>
+        </div>
+
+        <div class="btn-box">
+            <button id="calcBtn">计算预估分数</button>
+            <button id="resetBtn">清空全部</button>
+        </div>
+
+        <div class="result-box" id="resultWrap">
+            <h3>估分明细</h3>
+            <div class="item"><span>听力总分</span><span id="resListen"></span></div>
+            <div class="item"><span>阅读总分</span><span id="resRead"></span></div>
+            <div class="item"><span>写作+翻译</span><span id="resWT"></span></div>
+            <div class="total-score">预估总分：<span id="totalScore"></span> 分</div>
+            <div class="pass-tip" id="passTip"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const examTypeSel = document.getElementById('examType');
+const listen1 = document.getElementById('listen1');
+const listen2 = document.getElementById('listen2');
+const listen3 = document.getElementById('listen3');
+const read1 = document.getElementById('read1');
+const read2 = document.getElementById('read2');
+const read3 = document.getElementById('read3');
+const wtInput = document.getElementById('wtScore');
+
+const calcBtn = document.getElementById('calcBtn');
+const resetBtn = document.getElementById('resetBtn');
+const resultWrap = document.getElementById('resultWrap');
+
+const listen1Label = document.getElementById('listenPart1Name');
+const listen2Label = document.getElementById('listenPart2Name');
+const listen3Label = document.getElementById('listenPart3Name');
+
+const err = {
+    l1: document.getElementById('errListen1'),
+    l2: document.getElementById('errListen2'),
+    l3: document.getElementById('errListen3'),
+    r1: document.getElementById('errRead1'),
+    r2: document.getElementById('errRead2'),
+    r3: document.getElementById('errRead3'),
+    wt: document.getElementById('errWT')
+}
+
+const config = {
+    cet4:{
+        listen:{
+            p1:{name:"短篇新闻",max:7,score:49.9},
+            p2:{name:"长对话",max:8,score:70.2},
+            p3:{name:"听力篇章",max:10,score:128.4}
+        },
+        read:{
+            p1:{max:10,score:35.5},
+            p2:{max:10,score:70.9},
+            p3:{max:10,score:142.1}
+        }
+    },
+    cet6:{
+        listen:{
+            p1:{name:"长对话",max:8,score:49.9},
+            p2:{name:"听力篇章",max:7,score:70.2},
+            p3:{name:"讲座/讲话",max:10,score:128.4}
+        },
+        read:{
+            p1:{max:10,score:35.5},
+            p2:{max:10,score:70.9},
+            p3:{max:10,score:142.1}
+        }
+    }
+};
+
+let currentConfig = config.cet4;
+
+//切换四六级
+examTypeSel.onchange = function(){
+    const type = examTypeSel.value;
+    currentConfig = config[type];
+    const c = currentConfig.listen;
+    listen1Label.innerText = `${c.p1.name} 答对题数`;
+    listen1.placeholder = `共${c.p1.max}题`;
+    listen2Label.innerText = `${c.p2.name} 答对题数`;
+    listen2.placeholder = `共${c.p2.max}题`;
+    listen3Label.innerText = `${c.p3.name} 答对题数`;
+    listen3.placeholder = `共${c.p3.max}题`;
+    clearAllError();
+}
+
+function clearAllError(){
+    const inputs = [listen1,listen2,listen3,read1,read2,read3,wtInput];
+    Object.values(err).forEach(e=>e.style.display='none');
+    inputs.forEach(inp=>inp.classList.remove('error-border'));
+}
+
+function setError(inputDom,errDom,txt){
+    inputDom.classList.add('error-border');
+    errDom.innerText = txt;
+    errDom.style.display = 'block';
+}
+function clearSingleError(inputDom,errDom){
+    inputDom.classList.remove('error-border');
+    errDom.style.display = 'none';
+}
+
+//实时校验封装
+function bindInputCheck(input,errDom,maxNum){
+    input.addEventListener('input',()=>{
+        const val = Number(input.value);
+        if(input.value === ""){
+            clearSingleError(input,errDom);
+            return;
+        }
+        if(isNaN(val) || val<0 || val>maxNum){
+            setError(input,errDom,`有效范围：0~${maxNum}`);
+        }else{
+            clearSingleError(input,errDom);
+        }
+    })
+}
+
+//绑定实时校验
+bindInputCheck(listen1, err.l1, ()=>currentConfig.listen.p1.max);
+bindInputCheck(listen2, err.l2, ()=>currentConfig.listen.p2.max);
+bindInputCheck(listen3, err.l3, ()=>currentConfig.listen.p3.max);
+bindInputCheck(read1, err.r1,10);
+bindInputCheck(read2, err.r2,10);
+bindInputCheck(read3, err.r3,10);
+bindInputCheck(wtInput, err.wt,212.5);
+
+//特殊处理听力，因为四级六级最大值动态变化
+listen1.addEventListener('input',()=>{
+    const val = Number(listen1.value);
+    const max = currentConfig.listen.p1.max;
+    if(listen1.value === ""){clearSingleError(listen1,err.l1);return;}
+    if(isNaN(val)||val<0||val>max) setError(listen1,err.l1,`有效范围：0~${max}`);
+    else clearSingleError(listen1,err.l1);
+})
+listen2.addEventListener('input',()=>{
+    const val = Number(listen2.value);
+    const max = currentConfig.listen.p2.max;
+    if(listen2.value === ""){clearSingleError(listen2,err.l2);return;}
+    if(isNaN(val)||val<0||val>max) setError(listen2,err.l2,`有效范围：0~${max}`);
+    else clearSingleError(listen2,err.l2);
+})
+listen3.addEventListener('input',()=>{
+    const val = Number(listen3.value);
+    const max = currentConfig.listen.p3.max;
+    if(listen3.value === ""){clearSingleError(listen3,err.l3);return;}
+    if(isNaN(val)||val<0||val>max) setError(listen3,err.l3,`有效范围：0~${max}`);
+    else clearSingleError(listen3,err.l3);
+})
+
+read1.addEventListener('input',()=>{
+    const val = Number(read1.value);
+    if(read1.value === ""){clearSingleError(read1,err.r1);return;}
+    if(isNaN(val)||val<0||val>10) setError(read1,err.r1,"有效范围：0~10");
+    else clearSingleError(read1,err.r1);
+})
+read2.addEventListener('input',()=>{
+    const val = Number(read2.value);
+    if(read2.value === ""){clearSingleError(read2,err.r2);return;}
+    if(isNaN(val)||val<0||val>10) setError(read2,err.r2,"有效范围：0~10");
+    else clearSingleError(read2,err.r2);
+})
+read3.addEventListener('input',()=>{
+    const val = Number(read3.value);
+    if(read3.value === ""){clearSingleError(read3,err.r3);return;}
+    if(isNaN(val)||val<0||val>10) setError(read3,err.r3,"有效范围：0~10");
+    else clearSingleError(read3,err.r3);
+})
+wtInput.addEventListener('input',()=>{
+    const val = Number(wtInput.value);
+    if(wtInput.value === ""){clearSingleError(wtInput,err.wt);return;}
+    if(isNaN(val)||val<0||val>212.5) setError(wtInput,err.wt,"有效范围：0~212.5");
+    else clearSingleError(wtInput,err.wt);
+})
+
+calcBtn.onclick = function(){
+    resultWrap.style.display = 'none';
+    const set = currentConfig;
+
+    const l1 = Number(listen1.value);
+    const l2 = Number(listen2.value);
+    const l3 = Number(listen3.value);
+    const r1 = Number(read1.value);
+    const r2 = Number(read2.value);
+    const r3 = Number(read3.value);
+    const wt = Number(wtInput.value);
+
+    //点击计算时二次校验，禁止空值
+    let hasError = false;
+    const check = (val,max,inp,errdom)=>{
+        if(isNaN(val)||val<0||val>max){
+            setError(inp,errdom,`有效范围：0~${max}`);
+            hasError=true;
+        }
+    }
+    check(l1,set.listen.p1.max,listen1,err.l1);
+    check(l2,set.listen.p2.max,listen2,err.l2);
+    check(l3,set.listen.p3.max,listen3,err.l3);
+    check(r1,10,read1,err.r1);
+    check(r2,10,read2,err.r2);
+    check(r3,10,read3,err.r3);
+    check(wt,212.5,wtInput,err.wt);
+    if(hasError) return;
+
+    const sL1 = (l1 / set.listen.p1.max) * set.listen.p1.score;
+    const sL2 = (l2 / set.listen.p2.max) * set.listen.p2.score;
+    const sL3 = (l3 / set.listen.p3.max) * set.listen.p3.score;
+    const listenTotal = sL1 + sL2 + sL3;
+
+    const sR1 = (r1 / 10) * set.read.p1.score;
+    const sR2 = (r2 / 10) * set.read.p2.score;
+    const sR3 = (r3 / 10) * set.read.p3.score;
+    const readTotal = sR1 + sR2 + sR3;
+
+    const total = listenTotal + readTotal + wt;
+
+    document.getElementById('resListen').innerText = listenTotal.toFixed(1)+" 分";
+    document.getElementById('resRead').innerText = readTotal.toFixed(1)+" 分";
+    document.getElementById('resWT').innerText = wt.toFixed(1)+" 分";
+    document.getElementById('totalScore').innerText = total.toFixed(1);
+
+    const tipDom = document.getElementById('passTip');
+    if(total >= 425){
+        tipDom.className = "pass-tip green";
+        tipDom.innerText = `✅ 预估超过425分，有较大概率通过！`
+    }else{
+        tipDom.className = "pass-tip red";
+        tipDom.innerText = `❌ 预估不足425分，通过难度较大`
+    }
+    resultWrap.style.display="block";
+}
+
+resetBtn.onclick = function(){
+    listen1.value="";listen2.value="";listen3.value="";
+    read1.value="";read2.value="";read3.value="";
+    wtInput.value="";
+    clearAllError();
+    resultWrap.style.display="none";
+}
+
+examTypeSel.dispatchEvent(new Event("change"));
+</script>
+</body>
+</html>
